@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "blackcodesh.bclanguage",
+  "name": "BCLanguage",
+  "version": "1.0.0",
+  "author": "blackcodesh",
+  "license": "MIT",
+  "description": "Keyboard languages for the Omarchy bar: switch, add and reorder every xkb layout, with Omarchy's copy and paste shortcuts working in Arabic and every other language",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "BCLanguage",
+    "description": "Current keyboard language; click for the languages panel, right-click or scroll to switch",
+    "category": "Compositor",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "label": "Icon and code",
+      "nextLanguageKey": "SUPER + SHIFT + K",
+      "panelKey": "SUPER + CTRL + ALT + K"
+    },
+    "schema": [
+      {
+        "key": "label",
+        "type": "enum",
+        "label": "Bar label",
+        "options": [
+          "Icon and code",
+          "Code only",
+          "Icon only"
+        ],
+        "defaultValue": "Icon and code",
+        "description": "What the bar shows for the current language."
+      },
+      {
+        "key": "nextLanguageKey",
+        "type": "string",
+        "label": "Next language shortcut",
+        "defaultValue": "SUPER + SHIFT + K",
+        "description": "Shortcut for the next language, e.g. SUPER + SHIFT + K. Left off if something else already uses it. Empty turns it off."
+      },
+      {
+        "key": "panelKey",
+        "type": "string",
+        "label": "Open panel shortcut",
+        "defaultValue": "SUPER + CTRL + ALT + K",
+        "description": "Shortcut that opens the languages panel. Left off if something else already uses it. Empty turns it off."
+      }
+    ]
+  }
+}
