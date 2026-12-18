@@ -10,7 +10,7 @@ It shows a keyboard icon in Omarchy's own bar-icon style and the current languag
 - **Add** any xkb layout or variant that `xkbcli list --load-exotic` reports (the panel shows
   the count). Search works in English or in the language itself (`Arabic`, `عربي`,
   `Français`, `日本語`)
-- **Remove** a language (󰅖) or **reorder** it (󰁝)
+- **Remove** a language (the **×** button) or **reorder** it (the **↑** button)
 - **Settings**: bar position, bar label, shortcuts
 
 On the bar itself: **left-click** opens the panel, **right-click** or **middle-click**
@@ -51,7 +51,7 @@ the bar and panel on a live desktop, and the plugin's own tests).
    - Click the language in the panel's *Active* list
 4. **Keep using Omarchy's shortcuts.** Super + C / V / X / A copy, paste, cut and select all
    in every language, Arabic included, in terminals and every other app.
-5. **Tidy up the list.** In the panel, 󰁝 moves a language up and 󰅖 removes it. A Latin
+5. **Tidy up the list.** In the panel, the **↑** button moves a language up and **×** removes it. A Latin
    layout always stays first, so Omarchy's Super shortcuts keep working.
 6. **Make it yours** in the panel's Settings: where it sits on the bar, whether it shows
    icon and code, code only or icon only, and the two shortcuts. **Super + Ctrl + Alt + K**
