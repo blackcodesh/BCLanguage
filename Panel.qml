@@ -212,6 +212,12 @@ Panel {
   // languagectl takes a lock, and a second run changes nothing.
   Component.onCompleted: startProc.running = true
 
+  // Unloaded: if that was Omarchy disabling the plugin, `languagectl stop` reloads Hyprland
+  // so hyprland.lua binds nothing and Omarchy's own shortcuts are back at once. A shell
+  // restart leaves the plugin enabled, and then it changes nothing. Detached, as this
+  // object is going away.
+  Component.onDestruction: Quickshell.execDetached([root.ctl, "stop"])
+
   Process {
     id: startProc
     command: [root.ctl, "start", root.nextLanguageKey, root.panelKey]

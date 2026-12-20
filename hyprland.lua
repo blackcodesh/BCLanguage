@@ -4,9 +4,12 @@
 -- Hyprland loads it through a small loader that `languagectl start` places in
 -- ~/.local/state/omarchy/toggles/hypr/, a folder Omarchy loads after the user's own
 -- config. The loader runs this file with pcall and only while the plugin is installed,
--- so a removed plugin leaves nothing behind at the next reload. Nothing here writes
--- files or changes keyboard settings: the languages themselves are Omarchy's own
--- (~/.config/omarchy/keyboard-layouts, Setup > Keyboard).
+-- so a removed plugin leaves nothing behind at the next reload; and this file binds
+-- nothing unless Omarchy has the plugin enabled, so a disabled one leaves Omarchy's own
+-- shortcuts in place at the next reload too (`languagectl stop` makes that reload when
+-- the widget is unloaded). Nothing here writes files or changes keyboard settings: the
+-- languages themselves are Omarchy's own (~/.config/omarchy/keyboard-layouts,
+-- Setup > Keyboard).
 
 local plugin_id = "blackcodesh.bclanguage"
 local home = os.getenv("HOME") or ""
@@ -27,6 +30,21 @@ end
 local function log(message)
   print("BCLanguage: " .. tostring(message))
 end
+
+-- ---- Only while Omarchy has the plugin enabled ----------------------------------------
+-- Omarchy's own rule, from shell.json, asked of `languagectl enabled` so the shell side and
+-- this side agree. Anything but "on" (disabled, no shell.json, the script missing) binds
+-- nothing.
+
+local function plugin_enabled()
+  local pipe = io.popen(shell_quote(plugin_dir .. "/languagectl") .. " enabled </dev/null 2>/dev/null", "r")
+  if not pipe then return false end
+  local answer = pipe:read("*l")
+  pipe:close()
+  return answer == "on"
+end
+
+if not plugin_enabled() then return end
 
 local function split(text)
   local items = {}

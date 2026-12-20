@@ -159,6 +159,41 @@ yes_ "removes the loader" "[[ ! -e '$LOADER' ]]"
 yes_ "removes its state" "[[ ! -e '$XDG_STATE_HOME/bclanguage' ]]"
 has "puts Omarchy's label back" "$(cat "$T/omarchy.log")" "bar put omarchy.keyboard-layout --before blackcodesh.bclanguage"
 
+echo "Follows Omarchy's enabled state"
+fresh
+rm -f "$SJ"
+eq "no shell.json: off" "$("$CTL" enabled)" "off"
+echo '{"bar":{"layout":{"right":[{"id":"omarchy.tray"},{"id":"blackcodesh.bclanguage"}]}}}' >"$SJ"
+eq "on the bar: on" "$("$CTL" enabled)" "on"
+echo '{"bar":{"layout":{"right":["blackcodesh.bclanguage"]}}}' >"$SJ"
+eq "on the bar as a plain id: on" "$("$CTL" enabled)" "on"
+echo '{"bar":{"layout":{"right":[{"id":"omarchy.tray"}]}},"plugins":["blackcodesh.bclanguage"]}' >"$SJ"
+eq "in plugins[]: on" "$("$CTL" enabled)" "on"
+echo '{"bar":{"layout":{"right":[{"id":"blackcodesh.bclanguage"}]}},"disabledPlugins":["blackcodesh.bclanguage"]}' >"$SJ"
+eq "in disabledPlugins[]: off" "$("$CTL" enabled)" "off"
+echo '{"bar":{"layout":{"right":[{"id":"omarchy.tray"}]}},"plugins":[]}' >"$SJ"
+eq "taken off the bar: off" "$("$CTL" enabled)" "off"
+
+echo '{"bar":{"layout":{"right":[{"id":"blackcodesh.bclanguage"}]}}}' >"$SJ"
+"$CTL" start "SUPER + SHIFT + K" "" 2>/dev/null
+rm -f "$T/hyprctl.log"
+"$CTL" stop
+lacks "unloaded while still enabled (a shell restart): no reload" "$(cat "$T/hyprctl.log" 2>/dev/null)" "reload"
+echo '{"bar":{"layout":{"right":[{"id":"omarchy.tray"}]}}}' >"$SJ"
+"$CTL" stop
+has "unloaded because disabled: Hyprland reloads" "$(cat "$T/hyprctl.log" 2>/dev/null)" "reload config-only"
+rm -f "$T/hyprctl.log"
+"$CTL" stop
+lacks "a second monitor's widget does not reload again" "$(cat "$T/hyprctl.log" 2>/dev/null)" "reload"
+yes_ "the loader stays (it binds nothing while disabled)" "[[ -f '$LOADER' ]]"
+echo '{"bar":{"layout":{"right":[{"id":"blackcodesh.bclanguage"}]}}}' >"$SJ"
+"$CTL" start "SUPER + SHIFT + K" "" 2>/dev/null
+has "enabled again: Hyprland reloads at once" "$(cat "$T/hyprctl.log" 2>/dev/null)" "reload config-only"
+rm -f "$T/hyprctl.log"
+"$CTL" start "SUPER + SHIFT + K" "" 2>/dev/null
+lacks "and only once" "$(cat "$T/hyprctl.log" 2>/dev/null)" "reload"
+has "Panel runs stop when it is unloaded" "$(cat "$here/Panel.qml")" 'Component.onDestruction: Quickshell.execDetached([root.ctl, "stop"])'
+
 echo "Hyprland part (hyprland.lua and the loader)"
 if command -v luac >/dev/null && command -v lua >/dev/null; then
   yes_ "hyprland.lua is valid Lua" "luac -p '$here/hyprland.lua'"
@@ -194,6 +229,7 @@ print("next=" .. tostring(binds["SUPER + SHIFT + K"]))
 print("panel=" .. tostring(binds["SUPER + CTRL + ALT + K"]))
 print("universal=" .. tostring(o.universal_paste == binds["SUPER + V"]))
 LUA
+  echo '{"bar":{"layout":{"right":[{"id":"blackcodesh.bclanguage"}]}}}' >"$SJ"
   out=$(LOADER="$LOADER" lua "$T/run.lua" 0 2>&1)
   has "English: copy is Ctrl + C by letter, as Omarchy sends it" "$out" "copy=CTRL+C:down CTRL+C:up"
   out=$(LOADER="$LOADER" lua "$T/run.lua" 1 2>&1)
@@ -211,6 +247,17 @@ LUA
   eq "a Super + C of the user's own is left alone" "$(grep '^copy=' <<<"$out")" "copy="
   has "the others still are fixed" "$out" "paste=CTRL+code:55:down"
   rm -f "$XDG_CONFIG_HOME/hypr/bindings.lua"
+  for disabled in '{"bar":{"layout":{"right":[{"id":"omarchy.tray"}]}}}' \
+    '{"bar":{"layout":{"right":[{"id":"blackcodesh.bclanguage"}]}},"disabledPlugins":["blackcodesh.bclanguage"]}'; do
+    echo "$disabled" >"$SJ"
+    out=$(LOADER="$LOADER" lua "$T/run.lua" 1 2>&1)
+    has "disabled ($(jq -c 'keys' "$SJ")): no shortcut of the plugin's" "$out" "next=nil"
+    has "disabled: Omarchy's own copy stays (nothing rebound)" "$out" "copy="$'\n'
+    has "disabled: Omarchy's own paste stays" "$out" "universal=false"
+  done
+  echo '{"bar":{"layout":{"right":[{"id":"blackcodesh.bclanguage"}]}}}' >"$SJ"
+  out=$(LOADER="$LOADER" lua "$T/run.lua" 1 2>&1)
+  has "enabled again: bound again" "$out" "copy=CTRL+code:54:down"
   mv "$XDG_CONFIG_HOME/omarchy/plugins/blackcodesh.bclanguage" "$T/removed-plugin"
   out=$(LOADER="$LOADER" lua "$T/run.lua" 1 2>&1)
   has "plugin removed: the loader does nothing" "$out" "next=nil"

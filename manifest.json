@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "blackcodesh.bclanguage",
   "name": "BCLanguage",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "blackcodesh",
   "license": "MIT",
   "description": "Keyboard languages for the Omarchy bar: switch, add and reorder every xkb layout, with Omarchy's copy and paste shortcuts working in Arabic and every other language",

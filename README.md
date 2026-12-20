@@ -106,7 +106,7 @@ Only what is listed here. Your Hyprland config files, `input.lua`, `bindings.lua
 
 | What | Where | When |
 |------|-------|------|
-| A small loader that runs the plugin's `hyprland.lua` while the plugin is installed (it does nothing once the plugin is gone) | `~/.local/state/omarchy/toggles/hypr/bclanguage.lua`, a folder Omarchy loads after your own config | first start |
+| A small loader that runs the plugin's `hyprland.lua` while the plugin is installed (it does nothing once the plugin is gone, and `hyprland.lua` binds nothing while Omarchy has the plugin disabled) | `~/.local/state/omarchy/toggles/hypr/bclanguage.lua`, a folder Omarchy loads after your own config | first start |
 | The shortcuts you chose | `~/.local/state/bclanguage/keys` | first start, and when you change them |
 | Your languages | `~/.config/omarchy/keyboard-layouts`, written by Omarchy's own keyboard setup | when you add, remove or reorder a language |
 | The bar | `~/.config/omarchy/shell.json`, through `omarchy bar` | only when you change the position, or click Replace |
@@ -138,6 +138,18 @@ omarchy plugin enable blackcodesh.bclanguage
 
 That is all.
 
+## Disable
+
+```bash
+omarchy plugin disable blackcodesh.bclanguage
+```
+
+BCLanguage follows Omarchy's own enabled state. Once the plugin is disabled (or taken off
+the bar), it binds nothing: as its widget unloads it reloads Hyprland, and Omarchy's own
+Super + A / C / V / X and anything its two shortcuts covered are back at once. Your
+languages, saved shortcuts and the loader stay, so `omarchy plugin enable
+blackcodesh.bclanguage` brings everything back as it was.
+
 ## Remove
 
 Open the panel and click **Remove BCLanguage** twice. Or from a terminal:
@@ -166,6 +178,7 @@ languagectl languages "us,ara" ","      # save languages (layouts, variants)
 languagectl keys "SUPER + SHIFT + K" "SUPER + CTRL + ALT + K"
 languagectl switch next                 # or prev, or a layout index
 languagectl check                       # let go of shortcuts something else now uses
+languagectl enabled                     # "on" while Omarchy has the plugin enabled
 languagectl replace-builtin             # or restore-builtin
 languagectl uninstall
 ```

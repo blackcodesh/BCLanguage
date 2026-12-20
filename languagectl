@@ -7,12 +7,18 @@
 #     writes ~/.config/omarchy/keyboard-layouts and keeps Fcitx 5 in step;
 #   - its shortcuts live in ~/.local/state/bclanguage/keys and are bound by the plugin's
 #     hyprland.lua, which a small loader in ~/.local/state/omarchy/toggles/hypr/ (a folder
-#     Omarchy loads after the user's config) runs only while the plugin is installed;
+#     Omarchy loads after the user's config) runs only while the plugin is installed and
+#     Omarchy has it enabled;
 #   - the bar is changed only with Omarchy's own `omarchy bar` and `omarchy plugin`
 #     commands, and only when the user asks for it in the panel.
 #
 #   languagectl start <next-key> <panel-key>   put the loader in place; save the shortcuts
 #                                              the first time (the widget runs this)
+#   languagectl stop                           once the plugin is disabled, reload Hyprland so
+#                                              Omarchy's own shortcuts come back (the widget
+#                                              runs this when it is unloaded)
+#   languagectl enabled                        "on" while Omarchy has the plugin enabled, else
+#                                              "off" (hyprland.lua asks this before binding)
 #   languagectl state [--keys]                 JSON for the panel
 #   languagectl languages <layouts> <variants> save languages, e.g. "us,ara" ","
 #   languagectl keys <next-key> <panel-key>    set the shortcuts ("" turns one off)
@@ -35,6 +41,8 @@ STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 STATE_DIR="$STATE_HOME/bclanguage"
 KEYS_FILE="$STATE_DIR/keys"
 REPLACED_FILE="$STATE_DIR/replaced-builtin"
+STOPPED_FILE="$STATE_DIR/stopped"
+SHELL_JSON="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/shell.json"
 LOADER_DIR="$STATE_HOME/omarchy/toggles/hypr"
 LOADER_FILE="$LOADER_DIR/bclanguage.lua"
 LOCK_FILE="${XDG_RUNTIME_DIR:-/tmp}/bclanguage-$(id -u).lock"
@@ -55,7 +63,8 @@ loader_text() {
   cat <<'LUA'
 -- BCLanguage (blackcodesh.bclanguage): keyboard language shortcuts from the Omarchy bar.
 -- Written by the plugin. It loads the plugin's own hyprland.lua while the plugin is
--- installed, and does nothing once it is removed.
+-- installed, and does nothing once it is removed. hyprland.lua binds nothing unless
+-- Omarchy has the plugin enabled.
 local home = os.getenv("HOME") or ""
 local config_home = os.getenv("XDG_CONFIG_HOME")
 if config_home == nil or config_home == "" then config_home = home .. "/.config" end
@@ -178,6 +187,11 @@ start() {
     write_keys "${1:-}" "${2:-}" >&2
     changed=changed
   fi
+  # Enabled again after a stop: bind everything now, not at the next reload.
+  if [[ -f $STOPPED_FILE ]]; then
+    rm -f "$STOPPED_FILE"
+    changed=changed
+  fi
   [[ -z $changed ]] || reload_hyprland
 }
 
@@ -292,7 +306,40 @@ switch_layout() {
 on_bar() {
   jq -e --arg id "$1" '
     [.bar.layout // {} | .[] | arrays | .[] | if type == "string" then . else .id end] | index($id) != null' \
-    "${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/shell.json" >/dev/null 2>&1
+    "$SHELL_JSON" >/dev/null 2>&1
+}
+
+# Omarchy's own rule for a third-party plugin (PluginRegistry.isEnabled): enabled while its
+# id is in shell.json, on the bar or in plugins[], and not in disabledPlugins[]. No
+# shell.json, or one jq can't read, counts as not enabled.
+is_enabled() {
+  jq -e --arg id "$PLUGIN_ID" '
+    ((.disabledPlugins // []) | index($id)) == null
+    and ([(.bar.layout // {} | .[] | arrays | .[]), (.plugins // [] | .[])]
+         | map(if type == "string" then . else (.id // "") end) | index($id)) != null' \
+    "$SHELL_JSON" >/dev/null 2>&1
+}
+
+enabled() {
+  if is_enabled; then echo on; else echo off; fi
+}
+
+# The widget runs this as it is unloaded, which also happens on a shell restart. Only once
+# Omarchy has the plugin disabled (shell.json may be written just after the widget goes, so
+# it waits up to 3 s) does it reload Hyprland: hyprland.lua then binds nothing, and
+# Omarchy's own Super + A/C/V/X and anything the two shortcuts covered are back.
+stop() {
+  local i
+  for i in 1 2 3 4 5 6; do
+    is_enabled || break
+    sleep 0.5
+  done
+  is_enabled && return 0
+  # Another monitor's widget got here first.
+  [[ ! -f $STOPPED_FILE ]] || return 0
+  mkdir -p "$STATE_DIR"
+  : >"$STOPPED_FILE"
+  reload_hyprland
 }
 
 # Omarchy's label has no settings, so disabling it loses nothing, and putting it back
@@ -331,8 +378,9 @@ cmd="${1:-}"
 [[ $# -gt 0 ]] && shift
 case $cmd in
 state) state "$@" ;;
+enabled) enabled ;;
 switch) switch_layout "$@" ;;
-start | languages | keys | check | replace-builtin | restore-builtin | uninstall)
+start | stop | languages | keys | check | replace-builtin | restore-builtin | uninstall)
   # One writer at a time: the bar runs one widget per monitor.
   exec 9>"$LOCK_FILE"
   flock -w 20 9 || fail "another languagectl is still running"
@@ -343,7 +391,7 @@ start | languages | keys | check | replace-builtin | restore-builtin | uninstall
   esac
   ;;
 *)
-  echo "Usage: languagectl start|state|languages|keys|check|switch|replace-builtin|restore-builtin|uninstall (see the top of this file)" >&2
+  echo "Usage: languagectl start|stop|enabled|state|languages|keys|check|switch|replace-builtin|restore-builtin|uninstall (see the top of this file)" >&2
   exit 1
   ;;
 esac
